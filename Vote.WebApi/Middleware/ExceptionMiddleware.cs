@@ -1,0 +1,79 @@
+using System.Net;
+using System.Text.Json;
+using FluentValidation;
+using Vote.Application.UseCases.Profile.UpdateProfile;
+using Vote.WebApi.Common;
+using Vote.WebApi.Common.Models;
+
+namespace Vote.WebApi.Middleware;
+
+public class ExceptionMiddleware(
+    RequestDelegate next,
+    ILogger<ExceptionMiddleware> logger,
+    IHostEnvironment env)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (Exception ex)
+        {
+            await HandleExceptionAsync(context, ex);
+        }
+    }
+
+    private async Task HandleExceptionAsync(HttpContext context, Exception exception)
+    {
+        var (statusCode, message, errors) = exception switch
+        {
+            ValidationException validationEx => (
+                StatusCodes.Status400BadRequest,
+                "Validation failed.",
+                (object)validationEx.Errors
+                    .GroupBy(e => e.PropertyName)
+                    .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray())
+            ),
+            KeyNotFoundException notFoundEx => (
+                StatusCodes.Status404NotFound,
+                notFoundEx.Message,
+                null
+            ),
+            UnauthorizedAccessException unauthorizedEx => (
+                StatusCodes.Status401Unauthorized,
+                string.IsNullOrWhiteSpace(unauthorizedEx.Message)
+                    ? "You do not have access."
+                    : unauthorizedEx.Message,
+                null
+            ),
+            ProfileConflictException conflictEx => (
+                StatusCodes.Status409Conflict,
+                conflictEx.Message,
+                null
+            ),
+            // Tambahkan case DomainException di sini setelah class-nya dibuat di Vote.Domain
+            ArgumentException argEx => (
+                StatusCodes.Status400BadRequest,
+                argEx.Message,
+                null
+            ),
+            _ => (
+                StatusCodes.Status500InternalServerError,
+                env.IsDevelopment() ? exception.Message : "An internal server error occurred.",
+                null
+            )
+        };
+
+        if (statusCode == StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(exception, "Unhandled exception occurred.");
+        }
+
+        context.Response.ContentType = "application/json";
+        context.Response.StatusCode = statusCode;
+
+        var response = ApiResponse.Fail(message, statusCode, errors);
+        await context.Response.WriteAsync(response.ToString());
+    }
+}

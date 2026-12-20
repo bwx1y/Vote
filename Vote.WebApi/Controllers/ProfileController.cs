@@ -1,0 +1,38 @@
+using System.Security.Claims;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Vote.Application.UseCases.Profile.Common;
+using Vote.Application.UseCases.Profile.GetProfile;
+using Vote.Application.UseCases.Profile.UpdateProfile;
+using Vote.WebApi.Common.Models;
+
+namespace Vote.WebApi.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+[Authorize]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class ProfileController(IMediator mediator) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ApiResponse<ProfileResponse>> Get(CancellationToken cancellationToken)
+    {
+        var profile = await mediator.Send(new GetProfileCommand(AccountId, IsAdmin), cancellationToken);
+        return ApiResponse<ProfileResponse>.Ok(profile);
+    }
+
+    [HttpPut]
+    public async Task<ApiResponse<ProfileResponse>> Update([FromBody] ProfileRequest request, CancellationToken cancellationToken)
+    {
+        var command = new ProfileCommand(AccountId, IsAdmin, request.Username, request.FullName);
+        var profile = await mediator.Send(command, cancellationToken);
+        return ApiResponse<ProfileResponse>.Ok(profile);
+    }
+
+    private Guid AccountId => Guid.TryParse(User.FindFirstValue(ClaimTypes.Sid), out var id)
+        ? id
+        : throw new UnauthorizedAccessException("Invalid account identity.");
+
+    private bool IsAdmin => User.FindFirst(ClaimTypes.Role) is not null;
+}
