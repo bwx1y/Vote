@@ -3,8 +3,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Vote.Application.UseCases.Profile.Common;
-using Vote.Application.UseCases.Profile.GetProfile;
-using Vote.Application.UseCases.Profile.UpdateProfile;
+using Vote.Application.UseCases.Profile.Common.Update;
+using Vote.Application.UseCases.Profile.Query.Get;
 using Vote.WebApi.Common.Models;
 
 namespace Vote.WebApi.Controllers;
@@ -18,14 +18,14 @@ public sealed class ProfileController(IMediator mediator) : ControllerBase
     [HttpGet]
     public async Task<ApiResponse<ProfileResponse>> Get(CancellationToken cancellationToken)
     {
-        var profile = await mediator.Send(new GetProfileCommand(AccountId, IsAdmin), cancellationToken);
+        var profile = await mediator.Send(new GetProfileQuery(AccountId, IsAdmin), cancellationToken);
         return ApiResponse<ProfileResponse>.Ok(profile);
     }
 
     [HttpPut]
-    public async Task<ApiResponse<ProfileResponse>> Update([FromBody] ProfileRequest request, CancellationToken cancellationToken)
+    public async Task<ApiResponse<ProfileResponse>> Update([FromBody] UpdateProfileRequest request, CancellationToken cancellationToken)
     {
-        var command = new ProfileCommand(AccountId, IsAdmin, request.Username, request.FullName);
+        var command = new UpdateProfileCommand(AccountId, IsAdmin, request.Username, request.FullName);
         var profile = await mediator.Send(command, cancellationToken);
         return ApiResponse<ProfileResponse>.Ok(profile);
     }

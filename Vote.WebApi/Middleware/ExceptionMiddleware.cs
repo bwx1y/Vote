@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using FluentValidation;
-using Vote.Application.UseCases.Profile.UpdateProfile;
+using Vote.Application.UseCases.Profile.Common;
 using Vote.Application.UseCases.User.Common;
 using Vote.WebApi.Common;
 using Vote.WebApi.Common.Models;

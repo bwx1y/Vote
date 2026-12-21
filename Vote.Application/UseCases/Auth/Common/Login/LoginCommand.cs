@@ -3,9 +3,11 @@ using Vote.Application.Abstraction.Persistence.Repository;
 using Vote.Application.Abstraction.Security;
 using Vote.Application.UseCases.Auth.Common;
 
-namespace Vote.Application.UseCases.Auth.Login;
+namespace Vote.Application.UseCases.Auth.Common.Login;
 
-public class LoginHandler(
+public sealed record LoginCommand(string Username, string Password, bool IsAdminPortal) : IRequest<AuthResponse>;
+
+public sealed class LoginHandler(
     IAdminRepository adminRepository,
     IVoterRepository voterRepository,
     IPasswordHasher hasher,
@@ -14,6 +16,9 @@ public class LoginHandler(
 {
     public async Task<AuthResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
+            throw new ArgumentException("username and password are required.");
+
         try
         {
             if (request.IsAdminPortal)

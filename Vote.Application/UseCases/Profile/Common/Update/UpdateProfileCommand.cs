@@ -1,14 +1,22 @@
+using MapsterMapper;
 using MediatR;
 using Vote.Application.Abstraction.Persistence;
 using Vote.Application.Abstraction.Persistence.Repository;
 using Vote.Application.UseCases.Profile.Common;
 
-namespace Vote.Application.UseCases.Profile.UpdateProfile;
+namespace Vote.Application.UseCases.Profile.Common.Update;
 
-public sealed class UpdateProfileHandler(IAdminRepository admins, IVoterRepository voters, IUnitOfWork unitOfWork)
-    : IRequestHandler<ProfileCommand, ProfileResponse>
+public sealed record UpdateProfileCommand(Guid AccountId, bool IsAdmin, string? Username, string? FullName)
+    : IRequest<ProfileResponse>;
+
+public sealed class UpdateProfileHandler(
+    IAdminRepository admins,
+    IVoterRepository voters,
+    IUnitOfWork unitOfWork,
+    IMapper mapper)
+    : IRequestHandler<UpdateProfileCommand, ProfileResponse>
 {
-    public async Task<ProfileResponse> Handle(ProfileCommand request, CancellationToken cancellationToken)
+    public async Task<ProfileResponse> Handle(UpdateProfileCommand request, CancellationToken cancellationToken)
     {
         if (request.IsAdmin)
         {
@@ -21,7 +29,7 @@ public sealed class UpdateProfileHandler(IAdminRepository admins, IVoterReposito
             if (!await admins.TryRenameAsync(admin, username, cancellationToken))
                 throw new ProfileConflictException("Username is already in use.");
 
-            return ProfileResponse.From(admin);
+            return mapper.Map<ProfileResponse>(admin);
         }
 
         if (request.Username is not null)
@@ -32,7 +40,7 @@ public sealed class UpdateProfileHandler(IAdminRepository admins, IVoterReposito
                     ?? throw new UnauthorizedAccessException("Account not found.");
         voter.ChangeFullName(fullName);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return ProfileResponse.From(voter);
+        return mapper.Map<ProfileResponse>(voter);
     }
 
     private static string RequireName(string? value, string field)
@@ -44,5 +52,3 @@ public sealed class UpdateProfileHandler(IAdminRepository admins, IVoterReposito
         return name;
     }
 }
-
-public sealed class ProfileConflictException(string message) : Exception(message);
