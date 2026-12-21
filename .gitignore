@@ -494,3 +494,7 @@ $RECYCLE.BIN/
 
 # graphify
 graphify-out/
+
+# local agent config
+/AGENTS.md
+/RTK.md
