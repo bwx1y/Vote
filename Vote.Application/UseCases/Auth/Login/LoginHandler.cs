@@ -18,7 +18,7 @@ public class LoginHandler(
         {
             if (request.IsAdminPortal)
             {
-                var admin = await adminRepository.GetByUsername(request.Username);
+                var admin = await adminRepository.FindByUsername(request.Username);
                 VerifyPassword(admin.HashPassword, request.Password);
 
                 return await sessions.IssueAsync(admin, cancellationToken);

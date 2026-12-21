@@ -2,13 +2,40 @@ using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using Vote.Application.Abstraction.Persistence.Repository;
 using Vote.Domain.Entities;
+using Vote.Domain.Enums;
 using Vote.Infrastructure.Persistence;
 
 namespace Vote.Infrastructure.Repositories;
 
 public class AdminRepository(ApplicationDbContext context): IAdminRepository
 {
-    public async Task<Admin> GetByUsername(string username)
+    public async Task<(ICollection<Admin> Items, bool HasNextPage)> FindAll(
+        int page,
+        string? search = null,
+        AdminRole? role = null,
+        int limit = 10,
+        CancellationToken cancellationToken = default)
+    {
+        page = Math.Max(1, page);
+        var size = Math.Clamp(limit, 1, 100);
+
+        var query = context.Admins.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(admin => admin.Username.Contains(search));
+        if (role != null) query = query.Where(admin => admin.Role == role);
+
+        var items = await query.OrderBy(admin => admin.CreatedAt)
+            .ThenBy(admin => admin.Id)
+            .Skip((page - 1) * size)
+            .Take(size + 1)
+            .ToListAsync(cancellationToken);
+
+        var hasNextPage = items.Count > size;
+        if (hasNextPage) items.RemoveAt(size);
+
+        return (items, hasNextPage);
+    }
+
+    public async Task<Admin> FindByUsername(string username)
     {
         var entity = await context.Admins.FirstOrDefaultAsync(x => x.Username == username);
         if (entity is null) throw new KeyNotFoundException("User not found");
@@ -18,9 +45,29 @@ public class AdminRepository(ApplicationDbContext context): IAdminRepository
     public Task<Admin?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
         context.Admins.SingleOrDefaultAsync(admin => admin.Id == id, cancellationToken);
 
-    public async Task<bool> TryRenameAsync(Admin admin, string username, CancellationToken cancellationToken)
+    public Task<bool> TryRenameAsync(Admin admin, string username, CancellationToken cancellationToken)
     {
         admin.Rename(username);
+        return TryUpdateAsync(admin, cancellationToken);
+    }
+
+    public async Task<bool> TryAddAsync(Admin admin, CancellationToken cancellationToken)
+    {
+        context.Admins.Add(admin);
+        return await TrySaveAsync(cancellationToken);
+    }
+
+    public Task<bool> TryUpdateAsync(Admin admin, CancellationToken cancellationToken) =>
+        TrySaveAsync(cancellationToken);
+
+    public async Task DeleteAsync(Admin admin, CancellationToken cancellationToken)
+    {
+        context.Admins.Remove(admin);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<bool> TrySaveAsync(CancellationToken cancellationToken)
+    {
         try
         {
             await context.SaveChangesAsync(cancellationToken);

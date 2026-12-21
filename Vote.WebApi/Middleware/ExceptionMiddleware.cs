@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using FluentValidation;
 using Vote.Application.UseCases.Profile.UpdateProfile;
+using Vote.Application.UseCases.User.Common;
 using Vote.WebApi.Common;
 using Vote.WebApi.Common.Models;
 
@@ -50,6 +51,11 @@ public class ExceptionMiddleware(
             ProfileConflictException conflictEx => (
                 StatusCodes.Status409Conflict,
                 conflictEx.Message,
+                null
+            ),
+            UserConflictException userConflictEx => (
+                StatusCodes.Status409Conflict,
+                userConflictEx.Message,
                 null
             ),
             // Tambahkan case DomainException di sini setelah class-nya dibuat di Vote.Domain

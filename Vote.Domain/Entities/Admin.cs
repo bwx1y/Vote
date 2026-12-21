@@ -26,6 +26,18 @@ public class Admin: SoftDeletableEntity
         MarkAsUpdate(DateTime.UtcNow);
     }
 
+    public void ChangePassword(string hashPassword)
+    {
+        HashPassword = hashPassword;
+        MarkAsUpdate(DateTime.UtcNow);
+    }
+
+    public void ChangeRole(AdminRole role)
+    {
+        Role = role;
+        MarkAsUpdate(DateTime.UtcNow);
+    }
+
     public static Admin Create(string username, string hashPassword, AdminRole role)
     {
         return new Admin(username, hashPassword, role);

@@ -6,6 +6,10 @@
 
     <ItemGroup>
       <Folder Include="Abstraction\Storage\" />
+      <Folder Include="UseCases\User\Common\Create\" />
+      <Folder Include="UseCases\User\Common\Delete\" />
+      <Folder Include="UseCases\User\Common\Update\" />
+      <Folder Include="UseCases\User\Query\GetById\" />
     </ItemGroup>
 
     <ItemGroup>
