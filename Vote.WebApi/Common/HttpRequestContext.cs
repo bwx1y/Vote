@@ -14,10 +14,17 @@ public sealed class HttpRequestContext(IHttpContextAccessor httpContextAccessor,
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(_domain.Admin))
+            var host = ResolveHost();
+            if (string.IsNullOrWhiteSpace(host))
                 return false;
 
-            var subdomain = ResolveSubdomain();
+            if (string.IsNullOrWhiteSpace(_domain.Admin))
+            {
+                var baseDomain = _domain.Base.TrimStart('.');
+                return string.Equals(host, baseDomain, StringComparison.OrdinalIgnoreCase);
+            }
+
+            var subdomain = ExtractSubdomain(host, _domain.Base);
             return string.Equals(_domain.Admin, subdomain, StringComparison.OrdinalIgnoreCase);
         }
     }
@@ -27,7 +34,10 @@ public sealed class HttpRequestContext(IHttpContextAccessor httpContextAccessor,
         get
         {
             var subdomain = ResolveSubdomain();
-            if (string.IsNullOrWhiteSpace(subdomain) ||
+            if (string.IsNullOrWhiteSpace(subdomain))
+                return null;
+
+            if (!string.IsNullOrWhiteSpace(_domain.Admin) &&
                 string.Equals(subdomain, _domain.Admin, StringComparison.OrdinalIgnoreCase))
             {
                 return null;
@@ -51,7 +61,7 @@ public sealed class HttpRequestContext(IHttpContextAccessor httpContextAccessor,
         }
     }
 
-    private string? ResolveSubdomain()
+    private string? ResolveHost()
     {
         var httpContext = httpContextAccessor.HttpContext;
         if (httpContext is null) return null;
@@ -60,13 +70,13 @@ public sealed class HttpRequestContext(IHttpContextAccessor httpContextAccessor,
         var rawSource = !string.IsNullOrWhiteSpace(origin)
             ? origin
             : httpContext.Request.Headers.Referer.ToString();
-        
-        var host = !string.IsNullOrWhiteSpace(rawSource)
+
+        return !string.IsNullOrWhiteSpace(rawSource)
             ? (Uri.TryCreate(rawSource, UriKind.Absolute, out var uri) ? uri.Host : null)
             : httpContext.Request.Host.Host;
-
-        return ExtractSubdomain(host, _domain.Base);
     }
+
+    private string? ResolveSubdomain() => ExtractSubdomain(ResolveHost(), _domain.Base);
     
     private static string? ExtractSubdomain(string? host, string baseDomain)
     {

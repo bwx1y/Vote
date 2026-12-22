@@ -54,15 +54,15 @@ builder.Services.AddSwaggerGen(options =>
             ### Subdomain & Portal Resolution
             The API resolves the active portal from `Origin`, then `Referer`, then the request `Host` against `AppSettings:Domain:Base` (`localhost` in development):
 
-            | Portal | Subdomain Pattern | Example (Local) | Purpose |
+            | Portal | Host / Subdomain Pattern | Example (Local) | Purpose |
             | --- | --- | --- | --- |
-            | **Admin** | `<AppSettings:Domain:Admin>.<Base>` | `http://admin.localhost:5290` | Admin login, user management, election-admin assignment, candidate writes, S3 presigned upload |
+            | **Admin** | `<AppSettings:Domain:Admin>.<Base>` (or `<Base>` when `Admin` is empty) | `http://admin.localhost:5290` or `http://localhost:5290` | Admin login, user management, election-admin assignment, candidate writes, S3 presigned upload |
             | **Voter (Election)** | `<election-slug>.<Base>` | `http://bem-2026.localhost:5290` | Voter login and election-scoped operations resolved by slug |
             | **Public / Shared** | Any portal | `http://localhost:5290` | Public `GET` candidate endpoints, `/api/auth/refresh`, `/api/profile` |
 
             ### Testing in Swagger UI
-            - Open Swagger via `http://admin.localhost:5290/swagger` when testing Admin-portal endpoints (`[RequirePortal(PortalType.Admin)]`).
-            - Requests from bare `localhost` without a subdomain are rejected on portal-restricted endpoints unless `AppSettings:BypassPortalValidation` is `true` (development only).
+            - Open Swagger via `http://admin.localhost:5290/swagger` (or `http://localhost:5290/swagger` when `AppSettings:Domain:Admin` is empty) when testing Admin-portal endpoints (`[RequirePortal(PortalType.Admin)]`).
+            - Requests from bare `localhost` without a subdomain are rejected on Admin-portal endpoints when `AppSettings:Domain:Admin` is configured, unless `AppSettings:BypassPortalValidation` is `true` (development only).
             """
     });
 
@@ -100,9 +100,8 @@ builder.Services
     .AddOptions<AppSettings>()
     .BindConfiguration(AppSettings.SectionName)
     .Validate(
-        s => !string.IsNullOrWhiteSpace(s.Domain.Base) &&
-             !string.IsNullOrWhiteSpace(s.Domain.Admin),
-        "AppSettings:Domain:Base and AppSettings:Domain:Admin is required.")
+        s => !string.IsNullOrWhiteSpace(s.Domain.Base),
+        "AppSettings:Domain:Base is required.")
     .ValidateOnStart();
 
 var appSettings = builder.Configuration
@@ -126,9 +125,17 @@ builder.Services.AddCors(options =>
                     : uri.Scheme == "https";
 
                 var normalizedBase = appSettings.Domain.Base.TrimStart('.');
-                var suffix = "." + normalizedBase;
+                if (!isValidScheme)
+                    return false;
 
-                if (!isValidScheme || !uri.Host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                if (string.IsNullOrWhiteSpace(appSettings.Domain.Admin) &&
+                    string.Equals(uri.Host, normalizedBase, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                var suffix = "." + normalizedBase;
+                if (!uri.Host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
                     return false;
 
                 var subdomain = uri.Host[..^suffix.Length];
