@@ -31,4 +31,13 @@ public class Candidate: SoftDeletableEntity
     {
         return new Candidate(orderNumber, name, pictureUrl, description, election);
     }
+
+    public void Update(int orderNumber, string name, string pictureUrl, string description)
+    {
+        OrderNumber = orderNumber;
+        Name = name;
+        PictureUrl = pictureUrl;
+        Description = description;
+        MarkAsUpdate(DateTime.UtcNow);
+    }
 }

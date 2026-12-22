@@ -1,0 +1,10 @@
+using System.Text.Json.Serialization;
+
+namespace Vote.Application.UseCases.Candidates.Command.Create;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CreateCandidateRequest(
+    int OrderNumber,
+    string Name,
+    string PictureUrl,
+    string Description);
