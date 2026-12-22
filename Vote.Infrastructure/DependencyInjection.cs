@@ -13,6 +13,7 @@ using Vote.Infrastructure.Authentication;
 using Vote.Infrastructure.Caching;
 using Vote.Infrastructure.Persistence;
 using Vote.Infrastructure.Persistence.Interceptor;
+using Vote.Infrastructure.Storage;
 
 namespace Vote.Infrastructure;
 
@@ -96,19 +97,19 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var s3Section = configuration.GetSection("S3Settings");
-        var accessKey = s3Section["AccessKey"];
-        var secretKey = s3Section["SecretKey"];
-        var region = s3Section["Region"] ?? "ap-southeast-1";
-        var serviceUrl = s3Section["ServiceUrl"]; 
+        var s3Section = configuration.GetSection(S3Settings.SectionName);
+        services.Configure<S3Settings>(s3Section);
+
+        var settings = s3Section.Get<S3Settings>() ?? new S3Settings();
+        var region = string.IsNullOrWhiteSpace(settings.Region) ? "ap-southeast-1" : settings.Region;
 
         services.AddSingleton<IAmazonS3>(_ =>
         {
             var config = new AmazonS3Config();
 
-            if (!string.IsNullOrWhiteSpace(serviceUrl))
+            if (!string.IsNullOrWhiteSpace(settings.ServiceUrl))
             {
-                config.ServiceURL = serviceUrl;
+                config.ServiceURL = settings.ServiceUrl;
                 config.ForcePathStyle = true;
             }
             else
@@ -116,9 +117,10 @@ public static class DependencyInjection
                 config.RegionEndpoint = RegionEndpoint.GetBySystemName(region);
             }
 
-            if (!string.IsNullOrWhiteSpace(accessKey) && !string.IsNullOrWhiteSpace(secretKey))
+            if (!string.IsNullOrWhiteSpace(settings.AccessKey) &&
+                !string.IsNullOrWhiteSpace(settings.SecretKey))
             {
-                var credentials = new BasicAWSCredentials(accessKey, secretKey);
+                var credentials = new BasicAWSCredentials(settings.AccessKey, settings.SecretKey);
                 return new AmazonS3Client(credentials, config);
             }
 
