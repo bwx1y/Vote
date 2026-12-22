@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using FluentValidation;
+using Vote.Application.Abstraction.Common.Exceptions;
 using Vote.Application.UseCases.Candidates.Common;
 using Vote.Application.UseCases.ElectionAdmins.Common;
 using Vote.Application.UseCases.Profile.Common;
@@ -48,6 +49,13 @@ public class ExceptionMiddleware(
                 string.IsNullOrWhiteSpace(unauthorizedEx.Message)
                     ? "You do not have access."
                     : unauthorizedEx.Message,
+                null
+            ),
+            ForbiddenAccessException forbiddenEx => (
+                StatusCodes.Status403Forbidden,
+                string.IsNullOrWhiteSpace(forbiddenEx.Message)
+                    ? "You do not have permission to access this resource."
+                    : forbiddenEx.Message,
                 null
             ),
             ProfileConflictException conflictEx => (
