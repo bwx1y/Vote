@@ -2,8 +2,8 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Vote.Application.UseCases.Profile.Command.Update;
 using Vote.Application.UseCases.Profile.Common;
-using Vote.Application.UseCases.Profile.Common.Update;
 using Vote.Application.UseCases.Profile.Query.Get;
 using Vote.WebApi.Common.Models;
 

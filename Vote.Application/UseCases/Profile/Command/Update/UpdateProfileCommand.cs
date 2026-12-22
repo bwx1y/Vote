@@ -4,7 +4,7 @@ using Vote.Application.Abstraction.Persistence;
 using Vote.Application.Abstraction.Persistence.Repository;
 using Vote.Application.UseCases.Profile.Common;
 
-namespace Vote.Application.UseCases.Profile.Common.Update;
+namespace Vote.Application.UseCases.Profile.Command.Update;
 
 public sealed record UpdateProfileCommand(Guid AccountId, bool IsAdmin, string? Username, string? FullName)
     : IRequest<ProfileResponse>;
