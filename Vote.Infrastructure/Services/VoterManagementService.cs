@@ -62,6 +62,38 @@ public sealed class VoterManagementService(ApplicationDbContext context, IPasswo
             .OrderBy(group => group.GroupLabel)
             .ToListAsync(cancellationToken);
 
+    public async Task<VoterDetailsResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var voter = await context.Voters.AsNoTracking()
+            .Where(item => item.Id == id)
+            .Select(item => new
+            {
+                item.Id,
+                item.Identifier,
+                item.FullName,
+                item.GroupLabel,
+                item.CreatedAt
+            })
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new KeyNotFoundException("Voter not found.");
+
+        var elections = await context.ElectionVoters.AsNoTracking()
+            .Where(link => link.VoterId == id)
+            .OrderBy(link => link.Election.Title)
+            .ThenBy(link => link.ElectionId)
+            .Select(link => new VoterElectionParticipation(
+                link.ElectionId,
+                link.Election.Title,
+                link.Election.Slug,
+                link.Election.Status,
+                link.HasVoted,
+                link.VotedAt))
+            .ToListAsync(cancellationToken);
+
+        return new VoterDetailsResponse(
+            voter.Id, voter.Identifier, voter.FullName, voter.GroupLabel, voter.CreatedAt, elections);
+    }
+
     public async Task<VoterListItem> CreateAsync(
         string? identifier,
         string? fullName,

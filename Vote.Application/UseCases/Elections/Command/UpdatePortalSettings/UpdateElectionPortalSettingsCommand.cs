@@ -9,6 +9,7 @@ namespace Vote.Application.UseCases.Elections.Command.UpdatePortalSettings;
 public sealed record UpdateElectionPortalSettingsCommand(
     Guid ElectionId,
     Guid AdminId,
+    bool IsSuperAdmin,
     ElectionPortalSettingsInput PortalSettings) : IRequest<ElectionResponse>;
 
 public sealed class UpdateElectionPortalSettingsHandler(
@@ -23,7 +24,8 @@ public sealed class UpdateElectionPortalSettingsHandler(
         var election = await elections.FindByIdAsync(request.ElectionId, cancellationToken)
                        ?? throw new KeyNotFoundException("Election not found.");
 
-        if (await electionAdmins.FindAsync(request.ElectionId, request.AdminId, cancellationToken) is null)
+        if (!request.IsSuperAdmin &&
+            await electionAdmins.FindAsync(request.ElectionId, request.AdminId, cancellationToken) is null)
             throw new ForbiddenAccessException("You are not assigned to this election.");
 
         election.UpdatePortalSettings(request.PortalSettings.ToDomain());

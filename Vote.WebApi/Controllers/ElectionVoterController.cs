@@ -18,7 +18,7 @@ namespace Vote.WebApi.Controllers;
 public sealed class ElectionVoterController(IElectionVoterManagementService voters) : ControllerBase
 {
     [HttpGet]
-    public async Task<ApiResponse<ElectionVoterPage>> GetAll(
+    public async Task<ApiResponse<IReadOnlyCollection<ElectionVoterListItem>>> GetAll(
         Guid electionId,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -28,7 +28,9 @@ public sealed class ElectionVoterController(IElectionVoterManagementService vote
     {
         var result = await voters.GetVotersAsync(
             electionId, page, pageSize, search, groupLabel, AccountId, IsSuperAdmin, cancellationToken);
-        return ApiResponse<ElectionVoterPage>.Ok(result);
+        return ApiResponse<IReadOnlyCollection<ElectionVoterListItem>>.Ok(
+            result.Items,
+            new PaginationMeta(result.Page, result.PageSize, result.TotalCount));
     }
 
     [HttpPost]

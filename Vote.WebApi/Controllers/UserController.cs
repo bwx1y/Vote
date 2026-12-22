@@ -14,7 +14,7 @@ using Vote.WebApi.Common.Models;
 
 namespace Vote.WebApi.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/users")]
 [ApiController]
 [RequirePortal(PortalType.Admin)]
 [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
@@ -25,16 +25,17 @@ public class UserController(IMediator mediator) : ControllerBase
     [EndpointDescription("Retrieves a paginated list of admin accounts with optional username search and role filtering. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<ICollection<UserResponse>>> GetAll(
         [FromQuery] int page = 1,
-        [FromQuery] int limit = 10,
+        [FromQuery] int pageSize = 20,
+        [FromQuery(Name = "limit")] int? legacyLimit = null,
         [FromQuery] string? search = null,
         [FromQuery] AdminRole? role = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetUserQuery(page, limit, search, role), cancellationToken);
+        var result = await mediator.Send(new GetUserQuery(page, legacyLimit ?? pageSize, search, role), cancellationToken);
 
         return ApiResponse<ICollection<UserResponse>>.Ok(
             result.Items,
-            new PaginationMeta(result.Page, result.PageSize, result.HasNextPage));
+            new PaginationMeta(result.Page, result.PageSize, result.TotalCount));
     }
 
     [HttpGet("{id:guid}")]

@@ -37,6 +37,7 @@ public class ElectionVoterConfiguration : IEntityTypeConfiguration<ElectionVoter
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(e => new { e.ElectionId, e.VoterId }).IsUnique();
+        builder.HasIndex(e => e.HasVoted);
 
         builder.HasQueryFilter(e => !e.Election.IsDeleted && !e.Voter.IsDeleted);
     }

@@ -5,7 +5,7 @@ namespace Vote.Application.Abstraction.Persistence.Repository;
 
 public interface IAdminRepository
 {
-    Task<(ICollection<Admin> Items, bool HasNextPage)> FindAll(
+    Task<(ICollection<Admin> Items, int TotalCount)> FindAll(
         int page,
         string? search = null,
         AdminRole? role = null,

@@ -17,7 +17,7 @@ namespace Vote.WebApi.Controllers;
 public class VoterController(IVoterManagementService voters) : ControllerBase
 {
     [HttpGet]
-    public async Task<ApiResponse<VoterPage>> GetAll(
+    public async Task<ApiResponse<IReadOnlyCollection<VoterListItem>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         [FromQuery] string? search = null,
@@ -26,12 +26,19 @@ public class VoterController(IVoterManagementService voters) : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var result = await voters.GetVotersAsync(page, pageSize, search, groupLabel, excludeElectionId, cancellationToken);
-        return ApiResponse<VoterPage>.Ok(result);
+        return ApiResponse<IReadOnlyCollection<VoterListItem>>.Ok(
+            result.Items,
+            new PaginationMeta(result.Page, result.PageSize, result.TotalCount));
     }
 
     [HttpGet("groups")]
     public async Task<ApiResponse<IReadOnlyCollection<VoterGroupCount>>> GetGroups(CancellationToken cancellationToken) =>
         ApiResponse<IReadOnlyCollection<VoterGroupCount>>.Ok(await voters.GetGroupsAsync(cancellationToken));
+
+    [HttpGet("{id:guid}")]
+    [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
+    public async Task<ApiResponse<VoterDetailsResponse>> GetById(Guid id, CancellationToken cancellationToken) =>
+        ApiResponse<VoterDetailsResponse>.Ok(await voters.GetByIdAsync(id, cancellationToken));
 
     [HttpPost]
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]

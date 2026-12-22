@@ -9,7 +9,7 @@ namespace Vote.Infrastructure.Repositories;
 
 public class ElectionRepository(ApplicationDbContext context) : IElectionRepository
 {
-    public async Task<(ICollection<Election> Items, bool HasNextPage)> FindAllAsync(
+    public async Task<(ICollection<Election> Items, int TotalCount)> FindAllAsync(
         int page,
         int limit,
         ElectionStatus? status = null,
@@ -30,17 +30,16 @@ public class ElectionRepository(ApplicationDbContext context) : IElectionReposit
             query = query.Where(e => e.Title.Contains(term) || e.Slug.Contains(term));
         }
 
+        var totalCount = await query.CountAsync(cancellationToken);
+        var skip = (int)Math.Min((long)(page - 1) * size, int.MaxValue);
         var items = await query
             .OrderByDescending(e => e.CreatedAt)
             .ThenBy(e => e.Id)
-            .Skip((page - 1) * size)
-            .Take(size + 1)
+            .Skip(skip)
+            .Take(size)
             .ToListAsync(cancellationToken);
 
-        var hasNextPage = items.Count > size;
-        if (hasNextPage) items.RemoveAt(size);
-
-        return (items, hasNextPage);
+        return (items, totalCount);
     }
 
     public async Task<Election> FindById(Guid id)

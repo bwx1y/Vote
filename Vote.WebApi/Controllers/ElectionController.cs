@@ -26,18 +26,19 @@ public class ElectionController(IMediator mediator) : ControllerBase
     [EndpointDescription("Retrieves a paginated list of elections with optional status and search filtering. Public across all portals.")]
     public async Task<ApiResponse<ICollection<ElectionResponse>>> GetAll(
         [FromQuery] int page = 1,
-        [FromQuery] int limit = 10,
+        [FromQuery] int pageSize = 20,
+        [FromQuery(Name = "limit")] int? legacyLimit = null,
         [FromQuery] ElectionStatus? status = null,
         [FromQuery] string? search = null,
         CancellationToken cancellationToken = default)
     {
         var result = await mediator.Send(
-            new GetElectionsQuery(page, limit, status, search),
+            new GetElectionsQuery(page, legacyLimit ?? pageSize, status, search),
             cancellationToken);
 
         return ApiResponse<ICollection<ElectionResponse>>.Ok(
             result.Items,
-            new PaginationMeta(result.Page, result.PageSize, result.HasNextPage));
+            new PaginationMeta(result.Page, result.PageSize, result.TotalCount));
     }
 
     [HttpGet("{id:guid}")]
@@ -100,16 +101,17 @@ public class ElectionController(IMediator mediator) : ControllerBase
 
     [HttpPut("{id:guid}/portal-settings")]
     [RequirePortal(PortalType.Admin)]
-    [Authorize(Roles = nameof(AdminRole.Admin))]
+    [Authorize(Roles = $"{nameof(AdminRole.Admin)},{nameof(AdminRole.SuperAdmin)}")]
     [EndpointSummary("Update election portal settings")]
-    [EndpointDescription("Updates only the JSON portal_settings of an election. Assigned Admin role only on the admin portal.")]
+    [EndpointDescription("Updates only the JSON portal_settings of an election. Admin must be assigned to the election; SuperAdmin can manage any election from the admin portal.")]
     public async Task<ApiResponse<ElectionResponse>> UpdatePortalSettings(
         Guid id,
         [FromBody] ElectionPortalSettingsInput request,
         CancellationToken cancellationToken)
     {
         var election = await mediator.Send(
-            new UpdateElectionPortalSettingsCommand(id, AccountId, request),
+            new UpdateElectionPortalSettingsCommand(
+                id, AccountId, User.IsInRole(nameof(AdminRole.SuperAdmin)), request),
             cancellationToken);
 
         return ApiResponse<ElectionResponse>.Ok(election);

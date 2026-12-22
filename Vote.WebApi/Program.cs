@@ -37,6 +37,7 @@ builder.Services
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
 builder.Services.AddControllers();
@@ -44,6 +45,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    options.OperationFilter<AuthorizeOperationFilter>();
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Vote Api",
@@ -82,11 +84,6 @@ builder.Services.AddSwaggerGen(options =>
     };
     
     options.AddSecurityDefinition("Bearer", securityScheme);
-
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        { securityScheme, Array.Empty<string>() }
-    });
 });
 
 builder.Services.AddApplication()

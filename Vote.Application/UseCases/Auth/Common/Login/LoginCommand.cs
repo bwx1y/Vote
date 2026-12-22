@@ -5,7 +5,12 @@ using Vote.Application.UseCases.Auth.Common;
 
 namespace Vote.Application.UseCases.Auth.Common.Login;
 
-public sealed record LoginCommand(string Username, string Password, bool IsAdminPortal) : IRequest<AuthResponse>;
+public sealed record LoginCommand(
+    string Username,
+    string Password,
+    bool IsAdminPortal,
+    Guid? ElectionId = null,
+    string? ElectionSlug = null) : IRequest<AuthResponse>;
 
 public sealed class LoginHandler(
     IAdminRepository adminRepository,
@@ -32,7 +37,7 @@ public sealed class LoginHandler(
             var voter = await voterRepository.FindByIdentity(request.Username);
             VerifyPassword(voter.HashPassword, request.Password);
 
-            return await sessions.IssueAsync(voter, cancellationToken);
+            return await sessions.IssueAsync(voter, request.ElectionId, request.ElectionSlug, cancellationToken);
         }
         catch (KeyNotFoundException)
         {

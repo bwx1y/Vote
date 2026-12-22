@@ -13,6 +13,7 @@ public interface IVoterManagementService
         CancellationToken cancellationToken);
 
     Task<IReadOnlyCollection<VoterGroupCount>> GetGroupsAsync(CancellationToken cancellationToken);
+    Task<VoterDetailsResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken);
     Task<VoterListItem> CreateAsync(string? identifier, string? fullName, string? groupLabel, string? password, CancellationToken cancellationToken);
     Task UpdateAsync(Guid id, string? identifier, string? fullName, string? groupLabel, CancellationToken cancellationToken);
     Task ResetPasswordAsync(Guid id, string? newPassword, CancellationToken cancellationToken);

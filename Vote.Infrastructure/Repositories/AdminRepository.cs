@@ -9,7 +9,7 @@ namespace Vote.Infrastructure.Repositories;
 
 public class AdminRepository(ApplicationDbContext context): IAdminRepository
 {
-    public async Task<(ICollection<Admin> Items, bool HasNextPage)> FindAll(
+    public async Task<(ICollection<Admin> Items, int TotalCount)> FindAll(
         int page,
         string? search = null,
         AdminRole? role = null,
@@ -19,20 +19,19 @@ public class AdminRepository(ApplicationDbContext context): IAdminRepository
         page = Math.Max(1, page);
         var size = Math.Clamp(limit, 1, 100);
 
-        var query = context.Admins.AsQueryable();
+        var query = context.Admins.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(admin => admin.Username.Contains(search));
         if (role != null) query = query.Where(admin => admin.Role == role);
 
+        var totalCount = await query.CountAsync(cancellationToken);
+        var skip = (int)Math.Min((long)(page - 1) * size, int.MaxValue);
         var items = await query.OrderBy(admin => admin.CreatedAt)
             .ThenBy(admin => admin.Id)
-            .Skip((page - 1) * size)
-            .Take(size + 1)
+            .Skip(skip)
+            .Take(size)
             .ToListAsync(cancellationToken);
 
-        var hasNextPage = items.Count > size;
-        if (hasNextPage) items.RemoveAt(size);
-
-        return (items, hasNextPage);
+        return (items, totalCount);
     }
 
     public async Task<Admin> FindByUsername(string username)

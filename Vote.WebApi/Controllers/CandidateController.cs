@@ -26,17 +26,18 @@ public class CandidateController(IMediator mediator) : ControllerBase
     public async Task<ApiResponse<ICollection<CandidateResponse>>> GetAll(
         Guid electionId,
         [FromQuery] int page = 1,
-        [FromQuery] int limit = 10,
+        [FromQuery] int pageSize = 20,
+        [FromQuery(Name = "limit")] int? legacyLimit = null,
         [FromQuery] string? search = null,
         CancellationToken cancellationToken = default)
     {
         var result = await mediator.Send(
-            new GetCandidatesQuery(electionId, page, limit, search),
+            new GetCandidatesQuery(electionId, page, legacyLimit ?? pageSize, search),
             cancellationToken);
 
         return ApiResponse<ICollection<CandidateResponse>>.Ok(
             result.Items,
-            new PaginationMeta(result.Page, result.PageSize, result.HasNextPage));
+            new PaginationMeta(result.Page, result.PageSize, result.TotalCount));
     }
 
     [HttpGet("{id:guid}")]
@@ -54,9 +55,9 @@ public class CandidateController(IMediator mediator) : ControllerBase
 
     [HttpPost]
     [RequirePortal(PortalType.Admin)]
-    [Authorize(Roles = nameof(AdminRole.Admin))]
+    [Authorize(Roles = $"{nameof(AdminRole.Admin)},{nameof(AdminRole.SuperAdmin)}")]
     [EndpointSummary("Create candidate")]
-    [EndpointDescription("Creates a new candidate in an election. Admin role assigned to the election only, via the admin portal.")]
+    [EndpointDescription("Creates a candidate in an election. Admin must be assigned to the election; SuperAdmin can manage any election from the admin portal.")]
     public async Task<ApiResponse<CandidateResponse>> Create(
         Guid electionId,
         [FromBody] CreateCandidateRequest request,
@@ -66,6 +67,7 @@ public class CandidateController(IMediator mediator) : ControllerBase
             new CreateCandidateCommand(
                 electionId,
                 AccountId,
+                User.IsInRole(nameof(AdminRole.SuperAdmin)),
                 request.OrderNumber,
                 request.Name,
                 request.PictureUrl,
@@ -77,9 +79,9 @@ public class CandidateController(IMediator mediator) : ControllerBase
 
     [HttpPut("{id:guid}")]
     [RequirePortal(PortalType.Admin)]
-    [Authorize(Roles = nameof(AdminRole.Admin))]
+    [Authorize(Roles = $"{nameof(AdminRole.Admin)},{nameof(AdminRole.SuperAdmin)}")]
     [EndpointSummary("Update candidate")]
-    [EndpointDescription("Updates a candidate in an election. Admin role assigned to the election only, via the admin portal.")]
+    [EndpointDescription("Updates a candidate in an election. Admin must be assigned to the election; SuperAdmin can manage any election from the admin portal.")]
     public async Task<ApiResponse<CandidateResponse>> Update(
         Guid electionId,
         Guid id,
@@ -90,6 +92,7 @@ public class CandidateController(IMediator mediator) : ControllerBase
             new UpdateCandidateCommand(
                 electionId,
                 AccountId,
+                User.IsInRole(nameof(AdminRole.SuperAdmin)),
                 id,
                 request.OrderNumber,
                 request.Name,
@@ -102,15 +105,17 @@ public class CandidateController(IMediator mediator) : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [RequirePortal(PortalType.Admin)]
-    [Authorize(Roles = nameof(AdminRole.Admin))]
+    [Authorize(Roles = $"{nameof(AdminRole.Admin)},{nameof(AdminRole.SuperAdmin)}")]
     [EndpointSummary("Delete candidate")]
-    [EndpointDescription("Soft-deletes a candidate in an election. Admin role assigned to the election only, via the admin portal.")]
+    [EndpointDescription("Soft-deletes a candidate in an election. Admin must be assigned to the election; SuperAdmin can manage any election from the admin portal.")]
     public async Task<ApiResponse> Delete(
         Guid electionId,
         Guid id,
         CancellationToken cancellationToken)
     {
-        await mediator.Send(new DeleteCandidateCommand(electionId, AccountId, id), cancellationToken);
+        await mediator.Send(
+            new DeleteCandidateCommand(electionId, AccountId, User.IsInRole(nameof(AdminRole.SuperAdmin)), id),
+            cancellationToken);
         return ApiResponse.Ok("Candidate deleted.");
     }
 

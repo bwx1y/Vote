@@ -1,5 +1,6 @@
 using MapsterMapper;
 using MediatR;
+using Vote.Application.Abstraction.Common.Exceptions;
 using Vote.Application.Abstraction.Persistence.Repository;
 using Vote.Application.UseCases.Candidates.Common;
 using Vote.Domain.Entities;
@@ -9,6 +10,7 @@ namespace Vote.Application.UseCases.Candidates.Command.Create;
 public sealed record CreateCandidateCommand(
     Guid ElectionId,
     Guid AdminId,
+    bool IsSuperAdmin,
     int OrderNumber,
     string Name,
     string PictureUrl,
@@ -25,8 +27,9 @@ public sealed class CreateCandidateHandler(
         CancellationToken cancellationToken)
     {
         var election = await elections.FindById(request.ElectionId);
-        if (await electionAdmins.FindAsync(request.ElectionId, request.AdminId, cancellationToken) is null)
-            throw new UnauthorizedAccessException("You are not assigned to this election.");
+        if (!request.IsSuperAdmin &&
+            await electionAdmins.FindAsync(request.ElectionId, request.AdminId, cancellationToken) is null)
+            throw new ForbiddenAccessException("You are not assigned to this election.");
 
         if (request.OrderNumber <= 0)
             throw new ArgumentException("orderNumber must be greater than 0.");

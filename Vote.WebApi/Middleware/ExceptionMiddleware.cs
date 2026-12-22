@@ -8,6 +8,7 @@ using Vote.Application.UseCases.Elections.Common;
 using Vote.Application.UseCases.Profile.Common;
 using Vote.Application.UseCases.User.Common;
 using Vote.Application.UseCases.Voters.Common;
+using Vote.Application.UseCases.Votes.Common;
 using Vote.WebApi.Common;
 using Vote.WebApi.Common.Models;
 
@@ -73,6 +74,11 @@ public class ExceptionMiddleware(
             VoterConflictException voterConflictEx => (
                 StatusCodes.Status409Conflict,
                 voterConflictEx.Message,
+                null
+            ),
+            ElectionVotingConflictException electionVotingConflictEx => (
+                StatusCodes.Status409Conflict,
+                electionVotingConflictEx.Message,
                 null
             ),
             ElectionAdminConflictException electionAdminConflictEx => (

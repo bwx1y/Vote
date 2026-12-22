@@ -3,11 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace Vote.WebApi.Common.Models;
 
-public class PaginationMeta(int page, int pageSize, bool hasNextPage)
+public class PaginationMeta(int page, int pageSize, int totalCount)
 {
     public int Page { get; init; } = page;
     public int PageSize { get; init; } = pageSize;
-    public bool HasNextPage { get; init; } = hasNextPage;
+    public int TotalCount { get; init; } = totalCount;
+    public int TotalPages => (int)(((long)TotalCount + PageSize - 1) / PageSize);
+    public bool HasNextPage => Page < TotalPages;
     public bool HasPreviousPage => Page > 1;
 }
 

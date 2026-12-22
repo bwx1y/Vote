@@ -5,7 +5,7 @@ namespace Vote.Application.Abstraction.Persistence.Repository;
 
 public interface IElectionRepository
 {
-    Task<(ICollection<Election> Items, bool HasNextPage)> FindAllAsync(
+    Task<(ICollection<Election> Items, int TotalCount)> FindAllAsync(
         int page,
         int limit,
         ElectionStatus? status = null,

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Vote.Application.UseCases.Profile.Command.Password;
 using Vote.Application.UseCases.Profile.Command.Update;
 using Vote.Application.UseCases.Profile.Common;
 using Vote.Application.UseCases.Profile.Query.Get;
@@ -9,7 +10,7 @@ using Vote.WebApi.Common.Models;
 
 namespace Vote.WebApi.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/profile")]
 [ApiController]
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -32,6 +33,18 @@ public sealed class ProfileController(IMediator mediator) : ControllerBase
         var command = new UpdateProfileCommand(AccountId, IsAdmin, request.Username, request.FullName);
         var profile = await mediator.Send(command, cancellationToken);
         return ApiResponse<ProfileResponse>.Ok(profile);
+    }
+
+    [HttpPut("password")]
+    [EndpointSummary("Change current password")]
+    [EndpointDescription("Verifies the current password and revokes all active refresh sessions after changing it.")]
+    public async Task<ApiResponse> UpdatePassword(
+        [FromBody] UpdateProfilePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        await mediator.Send(new UpdateProfilePasswordCommand(
+            AccountId, IsAdmin, request.CurrentPassword, request.NewPassword), cancellationToken);
+        return ApiResponse.Ok("Password updated.");
     }
 
     private Guid AccountId => Guid.TryParse(User.FindFirstValue(ClaimTypes.Sid), out var id)
