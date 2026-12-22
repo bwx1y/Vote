@@ -16,8 +16,8 @@ namespace Vote.WebApi.Controllers;
 public sealed class ProfileController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
-    [EndpointSummary("Ambil profil akun aktif")]
-    [EndpointDescription("Mengambil data profil akun admin atau voter yang sedang login berdasarkan token.")]
+    [EndpointSummary("Get current profile")]
+    [EndpointDescription("Retrieves the profile of the currently authenticated admin or voter.")]
     public async Task<ApiResponse<ProfileResponse>> Get(CancellationToken cancellationToken)
     {
         var profile = await mediator.Send(new GetProfileQuery(AccountId, IsAdmin), cancellationToken);
@@ -25,8 +25,8 @@ public sealed class ProfileController(IMediator mediator) : ControllerBase
     }
 
     [HttpPut]
-    [EndpointSummary("Ubah profil akun aktif")]
-    [EndpointDescription("Mengubah username untuk akun admin atau fullName untuk akun voter yang sedang login.")]
+    [EndpointSummary("Update current profile")]
+    [EndpointDescription("Updates the username for an admin account or the full name for a voter account.")]
     public async Task<ApiResponse<ProfileResponse>> Update([FromBody] UpdateProfileRequest request, CancellationToken cancellationToken)
     {
         var command = new UpdateProfileCommand(AccountId, IsAdmin, request.Username, request.FullName);

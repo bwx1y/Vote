@@ -21,8 +21,8 @@ public class CandidateController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
-    [EndpointSummary("Daftar candidate election")]
-    [EndpointDescription("Mengambil daftar candidate pada election dengan pagination dan pencarian nama. Dapat diakses publik dari semua portal.")]
+    [EndpointSummary("List election candidates")]
+    [EndpointDescription("Retrieves a paginated list of candidates for an election with optional name search. Public across all portals.")]
     public async Task<ApiResponse<ICollection<CandidateResponse>>> GetAll(
         Guid electionId,
         [FromQuery] int page = 1,
@@ -41,8 +41,8 @@ public class CandidateController(IMediator mediator) : ControllerBase
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
-    [EndpointSummary("Detail candidate")]
-    [EndpointDescription("Mengambil detail satu candidate pada election berdasarkan ID. Dapat diakses publik dari semua portal.")]
+    [EndpointSummary("Get candidate by ID")]
+    [EndpointDescription("Retrieves a single candidate in an election by ID. Public across all portals.")]
     public async Task<ApiResponse<CandidateResponse>> GetById(
         Guid electionId,
         Guid id,
@@ -55,8 +55,8 @@ public class CandidateController(IMediator mediator) : ControllerBase
     [HttpPost]
     [RequirePortal(PortalType.Admin)]
     [Authorize(Roles = nameof(AdminRole.Admin))]
-    [EndpointSummary("Tambah candidate")]
-    [EndpointDescription("Menambahkan candidate baru ke election. Khusus role Admin yang ter-assign di portal admin.")]
+    [EndpointSummary("Create candidate")]
+    [EndpointDescription("Creates a new candidate in an election. Admin role assigned to the election only, via the admin portal.")]
     public async Task<ApiResponse<CandidateResponse>> Create(
         Guid electionId,
         [FromBody] CreateCandidateRequest request,
@@ -78,8 +78,8 @@ public class CandidateController(IMediator mediator) : ControllerBase
     [HttpPut("{id:guid}")]
     [RequirePortal(PortalType.Admin)]
     [Authorize(Roles = nameof(AdminRole.Admin))]
-    [EndpointSummary("Ubah candidate")]
-    [EndpointDescription("Mengubah data candidate pada election. Khusus role Admin yang ter-assign di portal admin.")]
+    [EndpointSummary("Update candidate")]
+    [EndpointDescription("Updates a candidate in an election. Admin role assigned to the election only, via the admin portal.")]
     public async Task<ApiResponse<CandidateResponse>> Update(
         Guid electionId,
         Guid id,
@@ -103,8 +103,8 @@ public class CandidateController(IMediator mediator) : ControllerBase
     [HttpDelete("{id:guid}")]
     [RequirePortal(PortalType.Admin)]
     [Authorize(Roles = nameof(AdminRole.Admin))]
-    [EndpointSummary("Hapus candidate")]
-    [EndpointDescription("Menghapus candidate pada election secara soft-delete. Khusus role Admin yang ter-assign di portal admin.")]
+    [EndpointSummary("Delete candidate")]
+    [EndpointDescription("Soft-deletes a candidate in an election. Admin role assigned to the election only, via the admin portal.")]
     public async Task<ApiResponse> Delete(
         Guid electionId,
         Guid id,

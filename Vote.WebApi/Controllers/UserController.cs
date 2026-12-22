@@ -21,8 +21,8 @@ namespace Vote.WebApi.Controllers;
 public class UserController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
-    [EndpointSummary("Daftar akun admin")]
-    [EndpointDescription("Mengambil daftar akun admin dengan pagination, pencarian username, dan filter role. Khusus SuperAdmin di portal admin.")]
+    [EndpointSummary("List admin accounts")]
+    [EndpointDescription("Retrieves a paginated list of admin accounts with optional username search and role filtering. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<ICollection<UserResponse>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int limit = 10,
@@ -38,8 +38,8 @@ public class UserController(IMediator mediator) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [EndpointSummary("Detail akun admin")]
-    [EndpointDescription("Mengambil detail satu akun admin berdasarkan ID. Khusus SuperAdmin di portal admin.")]
+    [EndpointSummary("Get admin account by ID")]
+    [EndpointDescription("Retrieves a single admin account by ID. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<UserResponse>> GetById(Guid id, CancellationToken cancellationToken)
     {
         var user = await mediator.Send(new GetUserByIdQuery(id), cancellationToken);
@@ -47,8 +47,8 @@ public class UserController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost]
-    [EndpointSummary("Buat akun admin")]
-    [EndpointDescription("Membuat akun admin baru dengan role Admin atau SuperAdmin. Khusus SuperAdmin di portal admin.")]
+    [EndpointSummary("Create admin account")]
+    [EndpointDescription("Creates a new admin account with the Admin or SuperAdmin role. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<UserResponse>> Create(
         [FromBody] CreateUserRequest request,
         CancellationToken cancellationToken)
@@ -61,8 +61,8 @@ public class UserController(IMediator mediator) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [EndpointSummary("Ubah akun admin")]
-    [EndpointDescription("Mengubah username, password, atau role pada akun admin tertentu. Khusus SuperAdmin di portal admin.")]
+    [EndpointSummary("Update admin account")]
+    [EndpointDescription("Updates the username, password, or role of an admin account. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<UserResponse>> Update(
         Guid id,
         [FromBody] UpdateUserRequest request,
@@ -76,8 +76,8 @@ public class UserController(IMediator mediator) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [EndpointSummary("Hapus akun admin")]
-    [EndpointDescription("Menghapus akun admin secara soft-delete berdasarkan ID. Khusus SuperAdmin di portal admin.")]
+    [EndpointSummary("Delete admin account")]
+    [EndpointDescription("Soft-deletes an admin account by ID. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse> Delete(Guid id, CancellationToken cancellationToken)
     {
         await mediator.Send(new DeleteUserCommand(id), cancellationToken);
