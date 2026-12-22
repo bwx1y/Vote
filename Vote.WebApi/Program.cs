@@ -47,7 +47,23 @@ builder.Services.AddSwaggerGen(options =>
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Vote Api",
-        Version = "v1"
+        Version = "v1",
+        Description = """
+            Multi-tenant voting API routed by single-label subdomain.
+
+            ### Subdomain & Portal Resolution
+            The API resolves the active portal from `Origin`, then `Referer`, then the request `Host` against `AppSettings:Domain:Base` (`localhost` in development):
+
+            | Portal | Subdomain Pattern | Example (Local) | Purpose |
+            | --- | --- | --- | --- |
+            | **Admin** | `<AppSettings:Domain:Admin>.<Base>` | `http://admin.localhost:5290` | Admin login, user management, election-admin assignment, candidate writes, S3 presigned upload |
+            | **Voter (Election)** | `<election-slug>.<Base>` | `http://bem-2026.localhost:5290` | Voter login and election-scoped operations resolved by slug |
+            | **Public / Shared** | Any portal | `http://localhost:5290` | Public `GET` candidate endpoints, `/api/auth/refresh`, `/api/profile` |
+
+            ### Testing in Swagger UI
+            - Open Swagger via `http://admin.localhost:5290/swagger` when testing Admin-portal endpoints (`[RequirePortal(PortalType.Admin)]`).
+            - Requests from bare `localhost` without a subdomain are rejected on portal-restricted endpoints unless `AppSettings:BypassPortalValidation` is `true` (development only).
+            """
     });
 
     var securityScheme = new OpenApiSecurityScheme
