@@ -16,6 +16,8 @@ public sealed class AuthController(IMediator mediator, IRequestContext context) 
 {
     [HttpPost("login")]
     [AllowAnonymous]
+    [EndpointSummary("Login admin atau voter")]
+    [EndpointDescription("Login sebagai admin melalui portal admin atau sebagai voter melalui subdomain election.")]
     public async Task<ApiResponse<AuthResponse>> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var command = new LoginCommand(request.Username, request.Password, context.IsAdminPortal);
@@ -25,6 +27,8 @@ public sealed class AuthController(IMediator mediator, IRequestContext context) 
 
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EndpointSummary("Refresh token sesi")]
+    [EndpointDescription("Menukar refresh token yang valid dengan access token dan refresh token baru.")]
     public async Task<ApiResponse<AuthResponse>> Refresh([FromBody] RefreshRequest request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new RefreshSessionCommand(request.RefreshToken), cancellationToken);

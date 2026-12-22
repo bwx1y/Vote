@@ -19,6 +19,8 @@ namespace Vote.WebApi.Controllers;
 public class ElectionAdminController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("Daftar admin pada election")]
+    [EndpointDescription("Mengambil daftar admin yang di-assign ke election tertentu. Khusus SuperAdmin di portal admin.")]
     public async Task<ApiResponse<ICollection<ElectionAdminResponse>>> GetAll(
         Guid electionId,
         CancellationToken cancellationToken)
@@ -28,6 +30,8 @@ public class ElectionAdminController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost]
+    [EndpointSummary("Assign admin ke election")]
+    [EndpointDescription("Menugaskan seorang admin untuk mengelola election tertentu. Khusus SuperAdmin di portal admin.")]
     public async Task<ApiResponse<ElectionAdminResponse>> Assign(
         Guid electionId,
         [FromBody] AssignElectionAdminRequest request,
@@ -41,6 +45,8 @@ public class ElectionAdminController(IMediator mediator) : ControllerBase
     }
 
     [HttpDelete("{adminId:guid}")]
+    [EndpointSummary("Hapus admin dari election")]
+    [EndpointDescription("Mencabut penugasan admin dari election tertentu. Khusus SuperAdmin di portal admin.")]
     public async Task<ApiResponse> Remove(
         Guid electionId,
         Guid adminId,
