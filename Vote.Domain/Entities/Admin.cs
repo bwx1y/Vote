@@ -5,8 +5,8 @@ namespace Vote.Domain.Entities;
 
 public class Admin: SoftDeletableEntity
 {
-    public string Username { get; private set; }
-    public string HashPassword { get; private set; }
+    public string Username { get; private set; } = null!;
+    public string HashPassword { get; private set; } = null!;
     public AdminRole Role { get; private set; }
     
     public virtual ICollection<ElectionAdmin> ListElectionAdmin { get; private set; } = new List<ElectionAdmin>();

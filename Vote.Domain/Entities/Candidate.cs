@@ -5,9 +5,9 @@ namespace Vote.Domain.Entities;
 public class Candidate: SoftDeletableEntity
 {
     public int OrderNumber { get; private set; }
-    public string Name { get; private set; }
-    public string PictureUrl { get; private set; }
-    public string Description { get; private set; }
+    public string Name { get; private set; } = null!;
+    public string PictureUrl { get; private set; } = null!;
+    public string Description { get; private set; } = null!;
     
     public Guid ElectionId { get; private set; }
     public virtual Election Election { get; private set; } = null!;

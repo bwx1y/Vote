@@ -5,8 +5,8 @@ namespace Vote.Domain.Entities;
 
 public class Election : SoftDeletableEntity
 {
-    public string Title { get; private set; }
-    public string Slug { get; private set; }
+    public string Title { get; private set; } = null!;
+    public string Slug { get; private set; } = null!;
     public DateTime StartAt { get; private set; }
     public DateTime EndAt { get; private set; }
     public ElectionStatus Status { get; private set; }
