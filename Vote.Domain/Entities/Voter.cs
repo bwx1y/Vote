@@ -28,6 +28,20 @@ public class Voter: SoftDeletableEntity
         MarkAsUpdate(DateTime.UtcNow);
     }
 
+    public void Update(string identifier, string fullName, string groupLabel)
+    {
+        Identifier = identifier;
+        FullName = fullName;
+        GroupLabel = groupLabel;
+        MarkAsUpdate(DateTime.UtcNow);
+    }
+
+    public void ChangePassword(string hashPassword)
+    {
+        HashPassword = hashPassword;
+        MarkAsUpdate(DateTime.UtcNow);
+    }
+
     public static Voter Create(string identifier, string fullName, string hashPassword, string groupLabel)
     {
         return new Voter(identifier, fullName, hashPassword, groupLabel);

@@ -25,6 +25,12 @@ public class ElectionVoter: BaseEntity
         Voter = voter;
     }
 
+    private ElectionVoter(Guid electionId, Guid voterId)
+    {
+        ElectionId = electionId;
+        VoterId = voterId;
+    }
+
     public void MarkAsVoted(DateTime votedAt)
     {
         if (HasVoted) return;
@@ -37,5 +43,10 @@ public class ElectionVoter: BaseEntity
     public static ElectionVoter Create(Election election, Voter voter)
     {
         return new ElectionVoter(election, voter);
+    }
+
+    public static ElectionVoter Create(Guid electionId, Guid voterId)
+    {
+        return new ElectionVoter(electionId, voterId);
     }
 }

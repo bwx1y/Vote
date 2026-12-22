@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Vote.Domain.Entities;
+using Vote.Infrastructure.Persistence.Extension;
 
 namespace Vote.Infrastructure.Persistence.Configuration;
 
@@ -29,5 +30,7 @@ public class VoterConfiguration: IEntityTypeConfiguration<Voter>
             .HasColumnName("group_label")
             .HasMaxLength(150)
             .IsRequired();
+
+        builder.HasSoftDeleteUniqueIndex(nameof(Voter.Identifier));
     }
 }
