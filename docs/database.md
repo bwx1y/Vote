@@ -209,6 +209,8 @@ Tabel relasi many-to-many antara `elections` dan `voters` (daftar pemilih tetap 
 | `Id` | `CHAR(36)` | NO | Primary Key |
 | `election_id` | `CHAR(36)` | NO | FK -> `elections.Id` (`CASCADE`) |
 | `voter_id` | `CHAR(36)` | NO | FK -> `voters.Id` (`CASCADE`) |
+| `has_voted` | `TINYINT(1)` | NO | Default `0`, status sudah voting pada pemilihan ini |
+| `voted_at` | `DATETIME(6)` | YES | Waktu pemilih mengirimkan suara |
 | `CreatedAt` | `DATETIME(6)` | NO | Waktu didaftarkan |
 | `ModifiedAt` | `DATETIME(6)` | YES | Waktu diubah |
 

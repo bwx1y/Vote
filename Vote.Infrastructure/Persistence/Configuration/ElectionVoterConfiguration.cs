@@ -18,6 +18,14 @@ public class ElectionVoterConfiguration : IEntityTypeConfiguration<ElectionVoter
             .HasColumnName("voter_id")
             .IsRequired();
 
+        builder.Property(e => e.HasVoted)
+            .HasColumnName("has_voted")
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(e => e.VotedAt)
+            .HasColumnName("voted_at");
+
         builder.HasOne(e => e.Election)
             .WithMany()
             .HasForeignKey(e => e.ElectionId)

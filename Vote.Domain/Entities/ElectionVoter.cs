@@ -10,6 +10,9 @@ public class ElectionVoter: BaseEntity
     public Guid VoterId { get; private set; }
     public virtual Voter Voter { get; private set; } = null!;
 
+    public bool HasVoted { get; private set; }
+    public DateTime? VotedAt { get; private set; }
+
     private ElectionVoter()
     {
     }
@@ -20,6 +23,15 @@ public class ElectionVoter: BaseEntity
         VoterId = voter.Id;
         Election = election;
         Voter = voter;
+    }
+
+    public void MarkAsVoted(DateTime votedAt)
+    {
+        if (HasVoted) return;
+
+        HasVoted = true;
+        VotedAt = votedAt;
+        MarkAsUpdate(votedAt);
     }
 
     public static ElectionVoter Create(Election election, Voter voter)
