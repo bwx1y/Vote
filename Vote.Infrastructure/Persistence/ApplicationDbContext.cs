@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Vote.Application.Abstraction.Persistence;
 using Vote.Domain.Common;
 using Vote.Domain.Entities;
+using Vote.Domain.ValueObjects;
 
 namespace Vote.Infrastructure.Persistence;
 
@@ -27,6 +28,7 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Ignore<ElectionPortalSettings>();
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
