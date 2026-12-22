@@ -78,7 +78,7 @@ public class VoterController(IVoterManagementService voters) : ControllerBase
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
     [Consumes("multipart/form-data")]
     public async Task<ApiResponse<VoterImportResult>> Import(
-        [FromForm] IFormFile? file,
+        IFormFile? file,
         CancellationToken cancellationToken)
     {
         var rows = VoterCsvParser.Parse(file);

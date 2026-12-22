@@ -58,7 +58,7 @@ public sealed class ElectionVoterController(IElectionVoterManagementService vote
     [Consumes("multipart/form-data")]
     public async Task<ApiResponse<ElectionVoterImportResult>> Import(
         Guid electionId,
-        [FromForm] IFormFile? file,
+        IFormFile? file,
         CancellationToken cancellationToken)
     {
         var rows = VoterCsvParser.Parse(file);
