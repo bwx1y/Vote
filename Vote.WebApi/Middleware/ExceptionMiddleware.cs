@@ -4,6 +4,7 @@ using FluentValidation;
 using Vote.Application.Abstraction.Common.Exceptions;
 using Vote.Application.UseCases.Candidates.Common;
 using Vote.Application.UseCases.ElectionAdmins.Common;
+using Vote.Application.UseCases.Elections.Common;
 using Vote.Application.UseCases.Profile.Common;
 using Vote.Application.UseCases.User.Common;
 using Vote.WebApi.Common;
@@ -76,6 +77,11 @@ public class ExceptionMiddleware(
             CandidateConflictException candidateConflictEx => (
                 StatusCodes.Status409Conflict,
                 candidateConflictEx.Message,
+                null
+            ),
+            ElectionConflictException electionConflictEx => (
+                StatusCodes.Status409Conflict,
+                electionConflictEx.Message,
                 null
             ),
             // Tambahkan case DomainException di sini setelah class-nya dibuat di Vote.Domain

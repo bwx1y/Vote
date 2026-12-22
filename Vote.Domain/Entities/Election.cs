@@ -53,6 +53,16 @@ public class Election : SoftDeletableEntity
             portalSettings ?? ElectionPortalSettings.Create(title));
     }
 
+    public void Update(string title, string slug, ElectionStatus status, DateTime startAt, DateTime endAt)
+    {
+        Title = title;
+        Slug = slug;
+        Status = status;
+        StartAt = startAt;
+        EndAt = endAt;
+        MarkAsUpdate(DateTime.UtcNow);
+    }
+
     public void UpdatePortalSettings(ElectionPortalSettings portalSettings)
     {
         PortalSettings = portalSettings;
