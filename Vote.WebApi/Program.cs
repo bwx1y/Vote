@@ -58,9 +58,9 @@ builder.Services.AddSwaggerGen(options =>
 
             | Portal | Host / Subdomain Pattern | Example (Local) | Purpose |
             | --- | --- | --- | --- |
-            | **Admin** | `<AppSettings:Domain:Admin>.<Base>` (or `<Base>` when `Admin` is empty) | `http://admin.localhost:5290` or `http://localhost:5290` | Admin login, user management, election-admin assignment, candidate writes, S3 presigned upload |
-            | **Voter (Election)** | `<election-slug>.<Base>` | `http://bem-2026.localhost:5290` | Voter login and election-scoped operations resolved by slug |
-            | **Public / Shared** | Any portal | `http://localhost:5290` | Public `GET` candidate endpoints, `/api/auth/refresh`, `/api/profile` |
+            | **Admin** | `<AppSettings:Domain:Admin>.<Base>` (or `<Base>` when `Admin` is empty) | `http://admin.localhost:5290` or `http://localhost:5290` | Admin login, `/api/users`, `/api/voters`, `/api/admin/*`, `/api/superadmin/*`, election/candidate/DPT writes, `/api/storage/presigned-image` |
+            | **Voter (Election)** | `<election-slug>.<Base>` | `http://bem-2026.localhost:5290` | Voter login, `/api/portal/config`, `/api/votes/status`, `POST /api/votes` |
+            | **Public / Shared** | Any portal | `http://localhost:5290` | `/api/portal/config`, `GET /api/elections`, `GET /api/elections/{electionId}/candidates`, `GET /api/elections/{electionId}/results`, `/api/auth/refresh`, `/api/auth/logout`, `/api/profile` |
 
             ### Testing in Swagger UI
             - Open Swagger via `http://admin.localhost:5290/swagger` (or `http://localhost:5290/swagger` when `AppSettings:Domain:Admin` is empty) when testing Admin-portal endpoints (`[RequirePortal(PortalType.Admin)]`).

@@ -29,7 +29,7 @@ The solution `backend.sln` has four projects. References point inward: `Vote.Web
 
 - .NET SDK 8
 - MySQL server. The app calls `ServerVersion.AutoDetect` on startup, so the server must be reachable when the app starts.
-- Optional S3-compatible storage. The app registers the client but no endpoint uses it yet.
+- Optional S3-compatible storage (used by `POST /api/storage/presigned-image` for `.webp` image uploads).
 
 ## Setup
 
@@ -63,7 +63,7 @@ On startup the app runs `EnsureCreated()` against the database and then bootstra
 | `S3Settings:ServiceUrl` | Set for S3-compatible storage. Switches the client to path-style URLs. |
 | `S3Settings:AccessKey`, `S3Settings:SecretKey` | Explicit credentials. When empty, the AWS SDK default chain applies. |
 | `AppSettings:Domain:Base` | Base domain for subdomain resolution. Required. |
-| `AppSettings:Domain:Admin` | Subdomain label for the admin portal. Required. |
+| `AppSettings:Domain:Admin` | Subdomain label for the admin portal. Optional; when empty, the bare `Base` domain acts as the admin portal. |
 | `AppSettings:BypassPortalValidation` | Skips portal and tenant checks. Use for local testing only. |
 | `AppSettings:AllowedOrigins` | Extra origins allowed by CORS. |
 | `BootstrapSuperAdmin:Password` | Password for the initial `superadmin` account. Remove after the first boot. |
@@ -82,6 +82,8 @@ Success envelope:
 }
 ```
 
+Paginated responses also include `meta`: `{ "page": 1, "pageSize": 20, "totalCount": 42, "totalPages": 3 }`.
+
 Error envelope:
 
 ```json
@@ -93,22 +95,76 @@ Error envelope:
 }
 ```
 
-| Method | Route | Auth | Body | Notes |
-| --- | --- | --- | --- | --- |
-| `POST` | `/api/auth/login` | anonymous | `{ "username", "password" }` | Admin login when the request comes from the admin subdomain, voter login otherwise. |
-| `POST` | `/api/auth/refresh` | anonymous | `{ "refreshToken" }` | Rotates the refresh token and issues a new access token. Returns 401 for invalid, expired, or revoked tokens. |
-| `GET` | `/api/profile` | bearer | | Returns `id`, `identifier`, `fullName`, `groupLabel`, `role`. Fields that do not apply to the account type are omitted. |
-| `PUT` | `/api/profile` | bearer | Admin: `{ "username" }`; voter: `{ "fullName" }` | Rejects the other field. Returns 409 when the username is taken. |
+### Routing table
+
+Portal column values:
+- **Admin**: requires `[RequirePortal(PortalType.Admin)]` (`<Admin>.<Base>`, or `<Base>` when `AppSettings:Domain:Admin` is empty)
+- **Voter**: requires `[RequirePortal(PortalType.Voter)]` (`<election-slug>.<Base>`)
+- **Any**: works across Admin, Voter, and bare base domain
+
+| Group | Method | Route | Portal | Auth / Role | Notes |
+| --- | --- | --- | --- | --- | --- |
+| **Auth** | `POST` | `/api/auth/login` | Any | Anonymous | Admin login on Admin portal, voter login on election subdomain (`<slug>.<Base>`). |
+| | `POST` | `/api/auth/refresh` | Any | Anonymous | Rotates refresh token; binds voter sessions to resolved election when present. |
+| | `POST` | `/api/auth/logout` | Any | Bearer | Revokes the supplied refresh token for the current account. |
+| **Portal** | `GET` | `/api/portal/config` | Any | Anonymous | Returns `"Admin"` or `"Election"` portal config resolved from subdomain slug. |
+| **Profile** | `GET` | `/api/profile` | Any | Bearer | Returns current admin or voter profile. |
+| | `PUT` | `/api/profile` | Any | Bearer | Updates `username` (Admin/SuperAdmin) or `fullName` (Voter). |
+| | `PUT` | `/api/profile/password` | Any | Bearer | Changes password and revokes active refresh sessions. |
+| **Users** | `GET` | `/api/users` | Admin | `SuperAdmin` | Paginated admin accounts (`?page&limit&search&role`). |
+| | `GET` | `/api/users/{id:guid}` | Admin | `SuperAdmin` | Get admin account by ID. |
+| | `POST` | `/api/users` | Admin | `SuperAdmin` | Create `Admin` or `SuperAdmin` account. |
+| | `PUT` | `/api/users/{id:guid}` | Admin | `SuperAdmin` | Update admin account. |
+| | `DELETE` | `/api/users/{id:guid}` | Admin | `SuperAdmin` | Soft-delete admin account. |
+| **Elections** | `GET` | `/api/elections` | Any | Anonymous | Paginated elections (`?page&pageSize&limit&status&search`). |
+| | `GET` | `/api/elections/{id:guid}` | Any | Anonymous | Get election details and `portalSettings`. |
+| | `POST` | `/api/elections` | Admin | `SuperAdmin` | Create election. |
+| | `PUT` | `/api/elections/{id:guid}` | Admin | `SuperAdmin` | Update election details and optional `portalSettings`. |
+| | `PUT` | `/api/elections/{id:guid}/portal-settings` | Admin | `Admin`, `SuperAdmin` | Update `portalSettings` only (`Admin` must be assigned). |
+| | `DELETE` | `/api/elections/{id:guid}` | Admin | `SuperAdmin` | Soft-delete election. |
+| | `GET` | `/api/elections/{electionId:guid}/results` | Any | Bearer | Election vote results (scoped by role/election). |
+| | `GET` | `/api/admin/elections` | Admin | `Admin`, `SuperAdmin` | Lists elections assigned to current admin (all for `SuperAdmin`). |
+| **Election Admins** | `GET` | `/api/elections/{electionId:guid}/admins` | Admin | `SuperAdmin` | List admins assigned to election. |
+| | `POST` | `/api/elections/{electionId:guid}/admins` | Admin | `SuperAdmin` | Assign admin to election. |
+| | `DELETE` | `/api/elections/{electionId:guid}/admins/{adminId:guid}` | Admin | `SuperAdmin` | Remove admin assignment. |
+| **Candidates** | `GET` | `/api/elections/{electionId:guid}/candidates` | Any | Anonymous | Paginated candidates (`?page&pageSize&limit&search`). |
+| | `GET` | `/api/elections/{electionId:guid}/candidates/{id:guid}` | Any | Anonymous | Get candidate by ID. |
+| | `POST` | `/api/elections/{electionId:guid}/candidates` | Admin | `Admin`, `SuperAdmin` | Create candidate (`Admin` must be assigned). |
+| | `PUT` | `/api/elections/{electionId:guid}/candidates/{id:guid}` | Admin | `Admin`, `SuperAdmin` | Update candidate (`Admin` must be assigned). |
+| | `DELETE` | `/api/elections/{electionId:guid}/candidates/{id:guid}` | Admin | `Admin`, `SuperAdmin` | Soft-delete candidate (`Admin` must be assigned). |
+| **Voters (Master)** | `GET` | `/api/voters` | Admin | `Admin`, `SuperAdmin` | Paginated master voters (`?page&pageSize&search&groupLabel&excludeElectionId`). |
+| | `GET` | `/api/voters/groups` | Admin | `Admin`, `SuperAdmin` | Voter group labels and counts. |
+| | `GET` | `/api/voters/{id:guid}` | Admin | `SuperAdmin` | Voter details. |
+| | `POST` | `/api/voters` | Admin | `SuperAdmin` | Create voter. |
+| | `PUT` | `/api/voters/{id:guid}` | Admin | `SuperAdmin` | Update voter. |
+| | `PATCH` | `/api/voters/{id:guid}/reset-password` | Admin | `SuperAdmin` | Reset voter password and revoke refresh tokens. |
+| | `DELETE` | `/api/voters/{id:guid}` | Admin | `SuperAdmin` | Soft-delete voter. |
+| | `POST` | `/api/voters/import` | Admin | `SuperAdmin` | Bulk import voters via CSV (`multipart/form-data`). |
+| **Election Voters (DPT)** | `GET` | `/api/elections/{electionId:guid}/voters` | Admin | `Admin`, `SuperAdmin` | List DPT for election (`Admin` must be assigned). |
+| | `POST` | `/api/elections/{electionId:guid}/voters` | Admin | `Admin`, `SuperAdmin` | Assign voter IDs to election (`Admin` must be assigned). |
+| | `POST` | `/api/elections/{electionId:guid}/voters/assign-group` | Admin | `Admin`, `SuperAdmin` | Assign all voters in a `groupLabel` (`Admin` must be assigned). |
+| | `POST` | `/api/elections/{electionId:guid}/voters/import` | Admin | `Admin`, `SuperAdmin` | Import voters via CSV into election DPT (`Admin` must be assigned). |
+| | `DELETE` | `/api/elections/{electionId:guid}/voters/{voterId:guid}` | Admin | `Admin`, `SuperAdmin` | Remove voter from election DPT (`Admin` must be assigned). |
+| **Votes** | `GET` | `/api/votes/status` | Voter | Bearer (Voter) | Returns voter voting status for the subdomain election. |
+| | `POST` | `/api/votes` | Voter | Bearer (Voter) | Casts anonymous vote for the subdomain election. |
+| **Overview & Sessions** | `GET` | `/api/admin/overview` | Admin | `Admin`, `SuperAdmin` | Admin dashboard metrics (`?electionId` optional, scoped to assigned elections). |
+| | `GET` | `/api/superadmin/overview` | Admin | `SuperAdmin` | Global platform metrics (`?status&search`). |
+| | `GET` | `/api/superadmin/sessions` | Admin | `SuperAdmin` | Paginated refresh sessions (`?page&pageSize&ownerType&activeOnly`). |
+| | `DELETE` | `/api/superadmin/sessions/{id:guid}` | Admin | `SuperAdmin` | Revoke a refresh session. |
+| **Storage** | `POST` | `/api/storage/presigned-image` | Admin | `Admin`, `SuperAdmin` | Generates short-lived S3 PUT presigned URL for `.webp` (`image/webp`). |
 
 `POST /api/auth/login` and `POST /api/auth/refresh` return an `AuthResponse`: `id`, `identifier`, optional `fullName`, `groupLabel`, `role` (admin only), and `token: { key, refresh, expiresIn }`. `key` is the JWT access token, `refresh` is the refresh token, and `expiresIn` is the refresh token expiry in Unix milliseconds. Send the access token as `Authorization: Bearer <key>`.
 
-Error mapping comes from `ExceptionMiddleware`: FluentValidation failures return 400 with a field map, `UnauthorizedAccessException` returns 401, `KeyNotFoundException` returns 404, `ArgumentException` returns 400, and `ProfileConflictException` returns 409. Unhandled exceptions return 500; in Development the response carries the exception message, outside Development it reads "An internal server error occurred."
+Error mapping comes from `ExceptionMiddleware`: FluentValidation failures return 400 with a field map, `ArgumentException` returns 400, `UnauthorizedAccessException` returns 401, `ForbiddenAccessException` returns 403, `KeyNotFoundException` returns 404, and conflict exceptions (`ProfileConflictException`, `UserConflictException`, `VoterConflictException`, `ElectionVotingConflictException`, `ElectionAdminConflictException`, `CandidateConflictException`, `ElectionConflictException`) return 409. Unhandled exceptions return 500; in Development the response carries the exception message, outside Development it reads "An internal server error occurred."
 
 ## Portals and subdomains
 
-`HttpRequestContext` reads the subdomain from the `Origin` header, falls back to `Referer`, then falls back to `Request.Host`. It matches the subdomain against `AppSettings:Domain`.
+`HttpRequestContext` resolves the active host from `Origin`, falls back to `Referer`, then falls back to `Request.Host`, and extracts the single-label subdomain against `AppSettings:Domain:Base`:
 
-A subdomain equal to `domain:admin` marks the request as the admin portal. Any other single-label subdomain under `domain:base` becomes the election slug. `TenantResolutionMiddleware` looks up that slug through `MemoryElectionSlugCache` and stores the election id in `HttpContext.Items`. The cache keeps hits for 5 minutes and misses for 30 seconds.
+- When `AppSettings:Domain:Admin` is set, `<Admin>.<Base>` resolves as the **Admin** portal (`PortalType.Admin`).
+- When `AppSettings:Domain:Admin` is empty, the bare `<Base>` domain itself resolves as the **Admin** portal.
+- Any other single-label subdomain `<slug>.<Base>` becomes the election slug (`CurrentSlug`). `TenantResolutionMiddleware` looks up `<slug>` on `/api/*` requests (excluding `OPTIONS` and when `BypassPortalValidation=true`) via `MemoryElectionSlugCache` (5-minute hit TTL, 30-second miss TTL) and stores the election ID in `HttpContext.Items`, marking the request as the **Voter** portal (`PortalType.Voter`).
+- `[RequirePortal(PortalType.Admin)]` and `[RequirePortal(PortalType.Voter)]` enforce portal isolation unless `AppSettings:BypassPortalValidation=true`.
 
 CORS allows origins listed in `AppSettings:AllowedOrigins` plus single-label subdomains of the base domain. Outside Development it accepts `https` only.
 
@@ -130,6 +186,4 @@ Entities derived from `SoftDeletableEntity` get a global query filter on `is_del
 
 - The repo has no EF migrations folder. `EnsureCreated()` creates the schema from the current model when the database is empty and leaves an existing database untouched. Add migrations before the schema needs to evolve.
 - The code binds `JwtSettings:RefreshTokenExpirationDays` but never reads it. `AuthSessionService` hardcodes a 5-day refresh lifetime, and a rotated token keeps the original expiry.
-- The app registers `IAmazonS3` in DI, but no endpoint or service uses it yet.
-- `RequirePortalAttribute` enforces admin or voter portal access on an action, but no controller applies it yet.
 - No automated tests exist in the repo.
