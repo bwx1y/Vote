@@ -17,6 +17,8 @@ namespace Vote.WebApi.Controllers;
 public class VoterController(IVoterManagementService voters) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("List master voters")]
+    [EndpointDescription("Retrieves a paginated list of master voters with optional search, groupLabel, and excludeElectionId filtering. Admin and SuperAdmin on the admin portal.")]
     public async Task<ApiResponse<IReadOnlyCollection<VoterListItem>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -32,16 +34,22 @@ public class VoterController(IVoterManagementService voters) : ControllerBase
     }
 
     [HttpGet("groups")]
+    [EndpointSummary("List voter groups")]
+    [EndpointDescription("Retrieves distinct voter group labels along with voter counts per group. Admin and SuperAdmin on the admin portal.")]
     public async Task<ApiResponse<IReadOnlyCollection<VoterGroupCount>>> GetGroups(CancellationToken cancellationToken) =>
         ApiResponse<IReadOnlyCollection<VoterGroupCount>>.Ok(await voters.GetGroupsAsync(cancellationToken));
 
     [HttpGet("{id:guid}")]
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
+    [EndpointSummary("Get voter by ID")]
+    [EndpointDescription("Retrieves master voter details and assigned elections by voter ID. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<VoterDetailsResponse>> GetById(Guid id, CancellationToken cancellationToken) =>
         ApiResponse<VoterDetailsResponse>.Ok(await voters.GetByIdAsync(id, cancellationToken));
 
     [HttpPost]
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
+    [EndpointSummary("Create voter")]
+    [EndpointDescription("Creates a new master voter account. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<VoterListItem>> Create(
         [FromBody] CreateVoterRequest request,
         CancellationToken cancellationToken)
@@ -53,6 +61,8 @@ public class VoterController(IVoterManagementService voters) : ControllerBase
 
     [HttpPut("{id:guid}")]
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
+    [EndpointSummary("Update voter")]
+    [EndpointDescription("Updates a master voter's identifier, full name, and group label. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse> Update(
         Guid id,
         [FromBody] UpdateVoterRequest request,
@@ -64,6 +74,8 @@ public class VoterController(IVoterManagementService voters) : ControllerBase
 
     [HttpPatch("{id:guid}/reset-password")]
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
+    [EndpointSummary("Reset voter password")]
+    [EndpointDescription("Resets a master voter's password and revokes all active refresh tokens for that voter. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse> ResetPassword(
         Guid id,
         [FromBody] ResetVoterPasswordRequest request,
@@ -75,6 +87,8 @@ public class VoterController(IVoterManagementService voters) : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
+    [EndpointSummary("Delete voter")]
+    [EndpointDescription("Soft-deletes a master voter account by ID. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse> Delete(Guid id, CancellationToken cancellationToken)
     {
         await voters.DeleteAsync(id, cancellationToken);
@@ -84,6 +98,8 @@ public class VoterController(IVoterManagementService voters) : ControllerBase
     [HttpPost("import")]
     [Authorize(Roles = nameof(AdminRole.SuperAdmin))]
     [Consumes("multipart/form-data")]
+    [EndpointSummary("Import master voters via CSV")]
+    [EndpointDescription("Bulk imports master voter accounts from a multipart CSV upload. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<VoterImportResult>> Import(
         IFormFile? file,
         CancellationToken cancellationToken)

@@ -14,6 +14,8 @@ namespace Vote.WebApi.Controllers;
 public sealed class ElectionResultsController(IElectionResultsService results) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("Get election results")]
+    [EndpointDescription("Retrieves candidate vote tallies and turnout metrics for an election, scoped by authenticated role (SuperAdmin, assigned Admin, or registered Voter).")]
     public async Task<ApiResponse<ElectionResultsResponse>> Get(Guid electionId, CancellationToken cancellationToken)
     {
         var role = User.FindFirstValue(ClaimTypes.Role);

@@ -16,6 +16,8 @@ namespace Vote.WebApi.Controllers;
 public sealed class SuperAdminSessionController(ISessionManagementService sessions) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("List refresh sessions")]
+    [EndpointDescription("Retrieves a paginated list of refresh token sessions with optional ownerType and activeOnly filtering. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse<IReadOnlyCollection<SessionListItem>>> Get(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -30,6 +32,8 @@ public sealed class SuperAdminSessionController(ISessionManagementService sessio
     }
 
     [HttpDelete("{id:guid}")]
+    [EndpointSummary("Revoke refresh session")]
+    [EndpointDescription("Revokes an active refresh token session by ID. SuperAdmin only on the admin portal.")]
     public async Task<ApiResponse> Revoke(Guid id, CancellationToken cancellationToken)
     {
         await sessions.RevokeAsync(id, cancellationToken);

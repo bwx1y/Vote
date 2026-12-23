@@ -13,6 +13,8 @@ public sealed class PortalController(IRequestContext requestContext, IPortalConf
 {
     [HttpGet]
     [AllowAnonymous]
+    [EndpointSummary("Get portal configuration")]
+    [EndpointDescription("Resolves portal type and election branding settings from the active subdomain or origin. Public across all portals.")]
     public async Task<ApiResponse<PortalConfigResponse>> Get(CancellationToken cancellationToken)
     {
         if (requestContext.IsAdminPortal)

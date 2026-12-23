@@ -16,6 +16,8 @@ namespace Vote.WebApi.Controllers;
 public sealed class VoteController(IVotingService voting, IRequestContext requestContext) : ControllerBase
 {
     [HttpGet("status")]
+    [EndpointSummary("Get voter voting status")]
+    [EndpointDescription("Checks whether the authenticated voter has already cast a vote in the current election resolved from the voter subdomain.")]
     public async Task<ApiResponse<VoteStatusResponse>> GetStatus(CancellationToken cancellationToken)
     {
         var status = await voting.GetStatusAsync(requestContext.CurrentElectionId, VoterId, cancellationToken);
@@ -23,6 +25,8 @@ public sealed class VoteController(IVotingService voting, IRequestContext reques
     }
 
     [HttpPost]
+    [EndpointSummary("Submit vote")]
+    [EndpointDescription("Casts an anonymous vote for a candidate in the current election resolved from the voter subdomain. Voter portal only.")]
     public async Task<ApiResponse<VoteReceipt>> Submit(
         [FromBody] SubmitVoteRequest request,
         CancellationToken cancellationToken)

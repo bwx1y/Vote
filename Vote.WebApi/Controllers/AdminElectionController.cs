@@ -17,6 +17,8 @@ namespace Vote.WebApi.Controllers;
 public sealed class AdminElectionController(IAdminElectionService elections) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("List manageable elections")]
+    [EndpointDescription("Retrieves elections assigned to the authenticated admin, or all elections for SuperAdmin, via the admin portal.")]
     public async Task<ApiResponse<IReadOnlyCollection<AdminElectionItem>>> Get(CancellationToken cancellationToken)
     {
         var result = await elections.GetAsync(AccountId, User.IsInRole(nameof(AdminRole.SuperAdmin)), cancellationToken);

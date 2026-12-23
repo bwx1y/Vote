@@ -18,6 +18,8 @@ namespace Vote.WebApi.Controllers;
 public sealed class ElectionVoterController(IElectionVoterManagementService voters) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("List election voters (DPT)")]
+    [EndpointDescription("Retrieves a paginated list of voters registered in an election with optional search and groupLabel filtering. Admin must be assigned; SuperAdmin can access any election.")]
     public async Task<ApiResponse<IReadOnlyCollection<ElectionVoterListItem>>> GetAll(
         Guid electionId,
         [FromQuery] int page = 1,
@@ -34,6 +36,8 @@ public sealed class ElectionVoterController(IElectionVoterManagementService vote
     }
 
     [HttpPost]
+    [EndpointSummary("Assign voters to election")]
+    [EndpointDescription("Assigns one or more voter IDs to an election's voter list (DPT). Admin must be assigned; SuperAdmin can manage any election.")]
     public async Task<ApiResponse<ElectionVoterAssignmentResult>> Add(
         Guid electionId,
         [FromBody] AddElectionVotersRequest request,
@@ -47,6 +51,8 @@ public sealed class ElectionVoterController(IElectionVoterManagementService vote
     }
 
     [HttpPost("assign-group")]
+    [EndpointSummary("Assign voter group to election")]
+    [EndpointDescription("Assigns all master voters matching a groupLabel to an election's voter list (DPT). Admin must be assigned; SuperAdmin can manage any election.")]
     public async Task<ApiResponse<ElectionVoterAssignmentResult>> AssignGroup(
         Guid electionId,
         [FromBody] AssignVoterGroupRequest request,
@@ -58,6 +64,8 @@ public sealed class ElectionVoterController(IElectionVoterManagementService vote
 
     [HttpPost("import")]
     [Consumes("multipart/form-data")]
+    [EndpointSummary("Import voters into election DPT via CSV")]
+    [EndpointDescription("Uploads a CSV file to create or match master voters and assign them to the election's voter list (DPT). Admin must be assigned; SuperAdmin can manage any election.")]
     public async Task<ApiResponse<ElectionVoterImportResult>> Import(
         Guid electionId,
         IFormFile? file,
@@ -69,6 +77,8 @@ public sealed class ElectionVoterController(IElectionVoterManagementService vote
     }
 
     [HttpDelete("{voterId:guid}")]
+    [EndpointSummary("Remove voter from election DPT")]
+    [EndpointDescription("Removes a voter from an election's voter list (DPT) without deleting the master voter record. Admin must be assigned; SuperAdmin can manage any election.")]
     public async Task<ApiResponse> Remove(Guid electionId, Guid voterId, CancellationToken cancellationToken)
     {
         await voters.RemoveAsync(electionId, voterId, AccountId, IsSuperAdmin, cancellationToken);
