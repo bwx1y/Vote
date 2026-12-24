@@ -44,7 +44,9 @@ public static class DependencyInjection
             options.UseMySql(
                 connectionString,
                 ServerVersion.AutoDetect(connectionString),
-                mysqlOptions => mysqlOptions.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
+                mysqlOptions => mysqlOptions
+                    .UseMicrosoftJson()
+                    .MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName));
 
             options.AddInterceptors(sp.GetRequiredService<SoftDeleteInterceptor>());
         });

@@ -15,6 +15,7 @@ public class Election : SoftDeletableEntity
     public virtual ICollection<ElectionAdmin> ListElectionAdmin { get; private set; } = new List<ElectionAdmin>();
     public virtual ICollection<Vote> ListVote { get; private set; } = new List<Vote>();
     public virtual ICollection<Candidate> ListCandidate { get; private set; } = new List<Candidate>();
+    public virtual ICollection<Voter> ListVoter { get; private set; } = new List<Voter>();
 
     private Election()
     {

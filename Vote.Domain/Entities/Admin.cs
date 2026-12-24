@@ -14,7 +14,7 @@ public class Admin: SoftDeletableEntity
     private Admin() {}
     
     private Admin(string username, string hashPassword, AdminRole role)
-    {
+    {   
         Username = username;
         HashPassword = hashPassword;
         Role = role;

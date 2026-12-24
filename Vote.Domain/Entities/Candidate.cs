@@ -19,6 +19,8 @@ public class Candidate: SoftDeletableEntity
 
     private Candidate(int orderNumber, string name, string pictureUrl, string description, Election election)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(orderNumber);
+        
         OrderNumber = orderNumber;
         Name = name;
         PictureUrl = pictureUrl;
@@ -34,6 +36,8 @@ public class Candidate: SoftDeletableEntity
 
     public void Update(int orderNumber, string name, string pictureUrl, string description)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(orderNumber);
+        
         OrderNumber = orderNumber;
         Name = name;
         PictureUrl = pictureUrl;

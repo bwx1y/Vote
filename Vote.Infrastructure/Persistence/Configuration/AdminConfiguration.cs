@@ -26,6 +26,6 @@ public class AdminConfiguration: IEntityTypeConfiguration<Admin>
             .HasColumnName("role")
             .HasMaxLength(50);
 
-        builder.HasSoftDeleteUniqueIndex(nameof(Admin.Username));
+        builder.HasSoftDeleteUniqueIndex(f => new { f.Username });
     }
 }

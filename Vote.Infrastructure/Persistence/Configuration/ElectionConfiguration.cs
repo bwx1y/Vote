@@ -53,6 +53,6 @@ public class ElectionConfiguration: IEntityTypeConfiguration<Election>
                     v => v))
             .IsRequired();
 
-        builder.HasSoftDeleteUniqueIndex(nameof(Election.Slug));
+        builder.HasSoftDeleteUniqueIndex(f => new { f.Slug });
     }
 }

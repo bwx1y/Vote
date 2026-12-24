@@ -35,7 +35,7 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
             .OnDelete(DeleteBehavior.ClientNoAction);
 
         builder.HasQueryFilter(e =>
-            (e.Admin != null && !e.Admin.IsDeleted) ||
-            (e.Voter != null && !e.Voter.IsDeleted));
+            (e.Admin != null && e.Admin.DeletedAt == null) ||
+            (e.Voter != null && e.Voter.DeletedAt == null));
     }
 }

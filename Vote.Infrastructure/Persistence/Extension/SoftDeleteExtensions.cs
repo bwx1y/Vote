@@ -1,18 +1,30 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Vote.Domain.Common;
 
 namespace Vote.Infrastructure.Persistence.Extension;
 
 public static class SoftDeleteExtensions
 {
-    private const string ActiveFlagColumn = "ActiveFlag";
+    public const string SoftDeleteFilterSql = "deleted_at IS NULL";
 
-    public static IndexBuilder HasSoftDeleteUniqueIndex<TEntity>(this EntityTypeBuilder<TEntity> builder, params string[] propertyNames ) where TEntity : class
+    public static IndexBuilder<TEntity> HasSoftDeleteUniqueIndex<TEntity>(
+        this EntityTypeBuilder<TEntity> builder,
+        params string[] propertyNames) where TEntity : SoftDeletableEntity
     {
-        builder.Property<bool?>(ActiveFlagColumn)
-            .HasComputedColumnSql($"IF(is_deleted = 0, 1, NULL)", stored: true);
+        return builder.HasIndex(propertyNames)
+            .IsUnique()
+            .HasFilter(SoftDeleteFilterSql);
+    }
 
-        var collum = propertyNames.Append(ActiveFlagColumn).ToArray();
-        return builder.HasIndex(collum).IsUnique();
+    // Opsional: supaya bisa dipanggil pakai lambda e => new { e.ElectionId, e.Name }
+    public static IndexBuilder<TEntity> HasSoftDeleteUniqueIndex<TEntity>(
+        this EntityTypeBuilder<TEntity> builder,
+        Expression<Func<TEntity, object?>> indexExpression) where TEntity : SoftDeletableEntity
+    {
+        return builder.HasIndex(indexExpression)
+            .IsUnique()
+            .HasFilter(SoftDeleteFilterSql);
     }
 }
